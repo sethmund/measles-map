@@ -10,6 +10,7 @@
     <meta property="og:description" content="An interactive, drill-down epidemiological map of laboratory-confirmed measles cases across North America.">
     <meta property="og:image" content="https://sethmund.github.io/measles-map/preview.png">
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>2026 North America Measles Tracker</title>
     <style>
         /* FORCE DARK MODE */
@@ -72,6 +73,19 @@
             stroke-width: 0.2; 
         }
 
+        /* PHONES AND NARROW EMBEDS: panels sit above and below the map instead of on it */
+        @media (max-width: 640px) {
+            #status {
+                top: 10px; bottom: auto; left: 10px; right: 10px;
+                min-width: 0; padding: 10px 12px; border-radius: 8px;
+            }
+            h2 { font-size: 14px; margin-bottom: 4px; }
+            .stat-line { font-size: 12px; margin-bottom: 2px; }
+            .highlight { font-size: 14px; }
+            #status .meta { display: none; }
+            #legend-container { bottom: 10px; left: 10px; right: 10px; padding: 8px 10px; }
+        }
+
         .tooltip {
             position: absolute; 
             background: rgba(10, 10, 10, 0.95); 
@@ -95,7 +109,7 @@
     <h2>2026 Measles Tracker</h2>
     <div class="stat-line" id="loading-msg">⏳ Synchronizing North America...</div>
     <div class="stat-line" id="data-stats"></div>
-    <div style="margin-top:15px; font-size:11px; color:#555; border-top:1px solid #333; padding-top:10px;">
+    <div class="meta" style="margin-top:15px; font-size:11px; color:#555; border-top:1px solid #333; padding-top:10px;">
         Scope: Confirmed Cases<br>
         Updated: <span id="last-updated">Scanning...</span>
     </div>
@@ -106,6 +120,7 @@
 
 <script>
 const width = window.innerWidth, height = window.innerHeight;
+const NARROW = width <= 640;
 const svg = d3.select('body').append('svg').attr('viewBox', [0, 0, width, height]);
 const g = svg.append("g");
 const tooltip = d3.select(".tooltip");
@@ -120,6 +135,18 @@ const color = d3.scaleThreshold().domain(DOMAIN).range(RANGE);
     const legendContainer = d3.select("#legend-container");
     legendContainer.html(""); // Clear existing contents
 
+    if (NARROW) {
+        const keys = [0, ...DOMAIN];
+        const short = v => v >= 1000 ? `${v / 1000}k` : `${v}`;
+        const w = legendContainer.node().clientWidth - 20;
+        const step = w / keys.length;
+        const lsvg = legendContainer.append("svg").attr("width", w).attr("height", 34);
+        const item = lsvg.selectAll("g").data(keys).join("g").attr("transform", (d, i) => `translate(${i * step}, 0)`);
+        item.append("rect").attr("width", step - 2).attr("height", 12)
+            .attr("fill", d => color(d)).attr("stroke", "#333").attr("stroke-width", 0.5);
+        item.append("text").attr("x", 0).attr("y", 28).attr("fill", "#ccc").attr("font-size", "11px")
+            .text((d, i) => i === keys.length - 1 ? `${short(d)}+` : short(d));
+    } else {
     const legendSvg = legendContainer.append("svg")
         .attr("width", 160)
         .attr("height", DOMAIN.length * 22 + 40);
@@ -150,6 +177,7 @@ const color = d3.scaleThreshold().domain(DOMAIN).range(RANGE);
             if (i === legendKeys.length - 1) return `${d.toLocaleString()}+`;
             return `${d.toLocaleString()} - ${(legendKeys[i+1] - 1).toLocaleString()}`;
         });
+    }
     
 const projection = d3.geoConicEqualArea()
     .parallels([15, 60]).rotate([100, 0]).center([0, 38])
@@ -223,6 +251,21 @@ Promise.all([
         document.getElementById("last-updated").innerText = new Date(latestDate).toISOString().split('T')[0];
     } else {
         document.getElementById("last-updated").innerText = "Unknown";
+    }
+
+    if (NARROW) {
+        const day = document.getElementById("last-updated").innerText;
+        document.getElementById("loading-msg").innerHTML = `<span style='color:#4caf50'>●</span> Confirmed cases · updated ${day}`;
+    }
+
+    // On narrow screens, fit the populated part of the continent between the top and bottom panels
+    if (NARROW) {
+        const top = document.getElementById("status").getBoundingClientRect().bottom + 8;
+        const bottom = document.getElementById("legend-container").getBoundingClientRect().top - 8;
+        const frame = { type: "MultiPoint", coordinates: [
+            [-125, 49], [-123, 54], [-60, 50], [-67, 44], [-80, 25], [-117, 32.5], [-106, 23], [-92, 14.5], [-87, 21]
+        ] };
+        if (bottom - top > 120) projection.fitExtent([[6, top], [width - 6, bottom]], frame);
     }
 
     // 1. DYNAMIC EXTRACTION
