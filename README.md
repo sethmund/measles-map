@@ -23,6 +23,8 @@ Data is sourced and aggregated dynamically from international health authorities
 - **Canada:** [Public Health Agency of Canada (PHAC) Health Infobase](https://health-infobase.canada.ca/measles-rubella/).
 - **Mexico:** Secretaría de Salud / Dirección General de Epidemiología (DGE) [open data for febrile rash illnesses (EFE)](https://www.gob.mx/salud/documentos/datos-abiertos-bases-historicas-de-enfermedades-febriles-exantematicas?idiom=es). The weekly case-level ZIP is aggregated to laboratory/clinically confirmed measles (`DIAGNOSTICO = 1`) by state of residence, including deaths.
 
+**Date slider:** `measles_timeseries.json` holds cumulative counts at each week's end (Saturday) since Jan 1, plus the latest day. US counts come from the JHU line list by report date. PHAC and the SSA only publish current totals, so `history_na.csv` keeps each day's Canadian and Mexican totals; it was rebuilt from this repo's git history, so Canada and Mexico start on Mar 7, 2026. `scripts/build_timeseries.py` adds today's rows and rebuilds the file daily (`--backfill` rebuilds the history from git). The map can also open at a date with `?date=2026-06-01`, and on the 4-week view with `?window=4w`.
+
 ## 🛠️ System Architecture & Tech Stack
 
 **Frontend (Visualization):**
